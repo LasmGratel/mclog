@@ -35,15 +35,13 @@ pub fn determine_log_date(
             .unwrap()
     });
 
-    if let Some(name) = path.file_name().and_then(|s| s.to_str()) {
-        if let Some(cap) = re.captures(name) {
-            if let Ok(date) =
+    if let Some(name) = path.file_name().and_then(|s| s.to_str())
+        && let Some(cap) = re.captures(name)
+            && let Ok(date) =
                 NaiveDate::parse_from_str(&cap[1], "%Y-%m-%d")
             {
                 return date;
             }
-        }
-    }
 
     let modified: DateTime<Local> = modified_time.into();
     modified.date_naive()
@@ -72,11 +70,10 @@ impl LogParser {
             "%H:%M:%S",
         ).ok()?;
 
-        if let Some(last) = self.last_time {
-            if time < last {
+        if let Some(last) = self.last_time
+            && time < last {
                 self.current_date += Duration::days(1);
             }
-        }
         self.last_time = Some(time);
 
         // ---------- 定位聊天内容 ----------
@@ -109,11 +106,10 @@ impl LogParser {
             .unwrap_or(&chat[end + 1..]);
 
         // 如果时间倒退，说明跨天
-        if let Some(last) = self.last_time {
-            if time < last {
+        if let Some(last) = self.last_time
+            && time < last {
                 self.current_date += Duration::days(1);
             }
-        }
 
         self.last_time = Some(time);
 
