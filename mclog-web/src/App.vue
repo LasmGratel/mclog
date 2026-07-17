@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 
 interface SearchHit {
   timestamp: string
+  server_name?: string
   player: string
   message: string
   score: number
@@ -20,10 +21,13 @@ interface PlayerCount {
   count: number
 }
 
+type SearchSort = 'relevance' | 'time_desc' | 'time_asc'
+
 // ---- state ----
 const activeTab = ref<'search' | 'leaderboard'>('search')
 
 const searchQuery = ref('')
+const searchSort = ref<SearchSort>('relevance')
 const searchResults = ref<SearchHit[]>([])
 const searchTotal = ref(0)
 const searchPage = ref(1)
@@ -66,6 +70,7 @@ async function doSearch(page = 1) {
       q: searchQuery.value,
       page: String(page),
       per_page: String(searchPerPage),
+      sort: searchSort.value,
     })
     const res = await fetch(`/api/search?${params}`)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -83,6 +88,10 @@ async function doSearch(page = 1) {
 
 function onSearchKeydown(e: KeyboardEvent) {
   if (e.key === 'Enter') doSearch(1)
+}
+
+function onSearchSortChange() {
+  if (hasSearched.value && searchQuery.value.trim()) doSearch(1)
 }
 
 async function fetchLeaderboard() {
@@ -132,6 +141,17 @@ watch(activeTab, (tab) => {
         </button>
       </div>
 
+      <div class="search-options">
+        <label>
+          排序
+          <select v-model="searchSort" :disabled="searchLoading" @change="onSearchSortChange">
+            <option value="relevance">相关度</option>
+            <option value="time_desc">时间从新到旧</option>
+            <option value="time_asc">时间从旧到新</option>
+          </select>
+        </label>
+      </div>
+
       <div v-if="searchError" class="error">{{ searchError }}</div>
 
       <div v-if="hasSearched && !searchLoading" class="result-meta">
@@ -149,6 +169,7 @@ watch(activeTab, (tab) => {
           />
           <div class="hit-body">
             <span class="ts">{{ hit.timestamp }}</span>
+            <span v-if="hit.server_name" class="server-name">{{ hit.server_name }}</span>
             <span class="player">&lt;{{ hit.player }}&gt;</span>
             <span class="msg">{{ hit.message }}</span>
           </div>
@@ -304,6 +325,31 @@ header h1 {
 
 .search-bar input:focus { border-color: #7c3aed; }
 
+.search-options {
+  display: flex;
+  justify-content: flex-end;
+  margin: -.35rem 0 .9rem;
+}
+
+.search-options label {
+  color: #888;
+  font-size: .85rem;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+}
+
+.search-options select {
+  background: #1a1a22;
+  border: 1px solid #333;
+  border-radius: 5px;
+  color: #e0e0e0;
+  padding: .3rem .5rem;
+  font-size: .85rem;
+}
+
+.search-options select:disabled { opacity: .5; }
+
 .btn-primary {
   background: #7c3aed;
   border: none;
@@ -362,6 +408,17 @@ header h1 {
 }
 
 .ts { color: #555; white-space: nowrap; }
+.server-name {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, .1);
+  border: 1px solid rgba(251, 191, 36, .28);
+  border-radius: 4px;
+  padding: .08rem .35rem;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .player { color: #a78bfa; font-weight: 600; white-space: nowrap; }
 .msg { color: #d1d5db; word-break: break-word; flex: 1; min-width: 0; }
 
@@ -451,4 +508,3 @@ header h1 {
 .lb-bar { background: #1e1e2a; border-radius: 3px; height: 8px; overflow: hidden; }
 .lb-bar-fill { background: linear-gradient(90deg, #7c3aed, #a78bfa); height: 100%; border-radius: 3px; transition: width .3s; }
 </style>
-

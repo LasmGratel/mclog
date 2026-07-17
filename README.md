@@ -5,6 +5,7 @@ Minecraft 聊天日志全文检索工具。解析服务器 `logs/` 目录下的�
 ## 功能
 
 - **索引**：递归扫描日志目录，解析聊天消息并写入 Tantivy 索引（支持并行处理 + 进度条）
+- **MCSManager 实例索引**：读取实例配置中的服务器名称与工作目录，并把聊天记录出处写入 `server_name`
 - **搜索**：命令行全文检索，按相关度排序输出结果
 - **HTTP 服务**：提供搜索与发言排行榜 REST API，可配合前端使用
 
@@ -34,6 +35,21 @@ mclog index <日志目录> [--index-dir <索引目录>]
 ```bash
 mclog index /path/to/minecraft-server
 mclog index /path/to/minecraft-server --index-dir ./my_index
+```
+
+### 建立 MCSManager 实例索引
+
+```bash
+mclog mcsm <MCSManager数据目录> [--index-dir <索引目录>]
+```
+
+`<MCSManager数据目录>` 必须包含 `InstanceData/` 和 `InstanceConfig/`。工具会读取 `InstanceConfig/*.json`，从每个配置的 `nickname` 获取服务器名称，从 `cwd` 获取服务器目录，并索引对应服务器目录下的日志；写入索引时会把 `nickname` 保存为 `server_name` 字段。
+
+示例：
+
+```bash
+mclog mcsm /path/to/mcsmanager
+mclog mcsm /path/to/mcsmanager --index-dir ./mcsm_index
 ```
 
 ### 搜索
@@ -90,6 +106,7 @@ mclog serve --bind 0.0.0.0:8080
   "results": [
     {
       "timestamp": "2024-01-15 20:30:00",
+      "server_name": "生存服",
       "player": "Steve",
       "message": "你好世界",
       "score": 1.23
